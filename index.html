@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duplicate Finder</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- SheetJS library for Excel file reading -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <span class="login-icon">🔐</span>
+                <h2>Login</h2>
+            </div>
+            <div class="login-body">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter username">
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password">
+                    <span class="password-toggle-icon" id="togglePassword">👁️</span>
+                </div>
+                <div class="error-message" id="login-error"></div>
+                <button id="login-btn" class="login-btn">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Top Toolbar -->
+        <header class="toolbar">
+            <div class="toolbar-left">
+                <button class="tool-btn" title="Browse">
+                    <span class="emoji-icon">📁</span>
+                </button>
+                <button class="tool-btn" title="Find">
+                    <span class="emoji-icon">🔍</span>
+                </button>
+                <button class="tool-btn" title="Stop">
+                    <span class="emoji-icon">🛑</span>
+                </button>
+                <button class="tool-btn" title="Setting">
+                    <span class="emoji-icon">⚙️</span>
+                </button>
+                <button class="tool-btn" title="Export">
+                    <span class="emoji-icon">📤</span>
+                </button>
+                <button class="tool-btn" title="Log Filter">
+                    <span class="emoji-icon">📋</span>
+                </button>
+                <button class="tool-btn" title="Delete">
+                    <span class="emoji-icon">🗑️</span>
+                </button>
+                <button class="tool-btn" title="Clear">
+                    <span class="emoji-icon">🧹</span>
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <div class="user-dropdown">
+                    <button class="tool-btn user-btn" title="User" id="userMenuBtn">
+                        <span class="emoji-icon">👤</span>
+                    </button>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <a href="#" class="dropdown-item">👤 Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">❓ Help</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-body">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-group">
+                    <h3>Operation Mode</h3>
+                    <div class="section-content">
+                        <div class="mode-buttons">
+                            <button class="mode-btn blue active" id="btn-directory-mode">
+                                <div class="icon-container">
+                                    <span class="mode-emoji">📁</span>
+                                </div>
+                                <span>Directory Mode</span>
+                            </button>
+                            <button class="mode-btn green" id="btn-single-file-mode">
+                                <div class="icon-container">
+                                    <span class="mode-emoji">📄</span>
+                                </div>
+                                <span>Single File Mode</span>
+                            </button>
+                            <button class="mode-btn orange" id="btn-search-mode">
+                                <div class="icon-container">
+                                    <span class="mode-emoji">🔍</span>
+                                </div>
+                                <span>Search Mode</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-group">
+                    <h3>File Filter</h3>
+                    <div class="section-content filter-box">
+                        <label>Filter files containing:</label>
+                        <select class="styled-select">
+                            <option value="all">all</option>
+                            <option value="images">images</option>
+                            <option value="videos">videos</option>
+                            <option value="documents">documents</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sidebar-group">
+                    <h3>Directory/File Selection</h3>
+                    <div class="section-content selection-box">
+                        <input type="text" placeholder="No directory selected" readonly class="path-input">
+                        <button class="browse-btn purple">
+                            <img src="icon_browse.png" alt="Browse" class="btn-icon"
+                                onerror="this.style.display='none'">
+                            Browse...
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-group" id="search-input-group" style="display:none;">
+                    <h3>Search Query</h3>
+                    <div class="section-content selection-box">
+                        <input type="text" id="search-input" placeholder="Enter text to search..." class="path-input">
+                    </div>
+                </div>
+
+                <div class="sidebar-group">
+                    <h3>Statistics</h3>
+                    <div class="section-content stats-box">
+                        <div class="stat-row"><span>Files processed:</span> <span>0</span></div>
+                        <div class="stat-row"><span>Rows processed:</span> <span>0</span></div>
+                        <div class="stat-row"><span>Duplicates found:</span> <span>0</span></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="content-area">
+                <div class="progress-section">
+                    <div class="progress-header">Progress</div>
+                    <div class="progress-display">
+                        <div class="circular-progress">
+                            <div class="inner-circle">
+                                <span class="percentage">0%</span>
+                                <span class="status-text">Initializing...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="status-bar">Ready</div>
+                </div>
+
+                <div class="results-section">
+                    <div class="tabs">
+                        <button class="tab-btn active">Results</button>
+                        <button class="tab-btn">Log</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>File Name</th>
+                                    <th>File Path</th>
+                                    <th>Cell Value</th>
+                                    <th>Cell Location</th>
+                                    <th>Column Name</th>
+                                    <th>Matching Cell</th>
+                                    <th>Matching Location</th>
+                                    <th>Matching Column</th>
+                                    <th>Similarity</th>
+                                    <th>Matching File</th>
+                                    <th>Matching Cell Path</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Empty state or rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="app-footer">
+            <div class="footer-left">Ready</div>
+            <div class="footer-right">Mode: Directory Filter: all Files: 0 Rows: 0 Duplicates: 0 Web Server: ON</div>
+        </footer>
+    </div>
+    <script src="main.js"></script>
+</body>
+
+</html>
